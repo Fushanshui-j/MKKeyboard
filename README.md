@@ -2,6 +2,32 @@
 
 按页面配置 IQKeyboardManager 和键盘工具栏。支持 iOS 16 及以上，使用 Swift 6.2 工具链。
 
+## 运行完整示例
+
+```bash
+git clone https://github.com/Fushanshui-j/MKKeyboard.git
+open MKKeyboard/Example/MKKeyboardExample.xcodeproj
+```
+
+用支持 Swift 6.2 的 Xcode 打开[示例工程](Example/MKKeyboardExample.xcodeproj)，选择 **MKKeyboardExample** 和 iOS 16 或更高版本的 iPhone 模拟器，按 **⌘R**。工程直接引用仓库内的组件源码。首次解析第三方依赖时需要联网，真机运行还需选择签名团队。
+
+[查看完整示例源码](Example/Example.swift) · 集成到已有 App 时，只需参考页面和调用逻辑，保留自己项目的 App 入口。
+
+<img src="Docs/Example.jpg" width="280" alt="MKKeyboard 示例在 iPhone 模拟器中的运行效果">
+
+### 操作步骤与预期结果
+
+编辑页故意把输入框放在底部，便于观察打开软件键盘后的布局。先保持三个开关都打开，再每次只关闭一项。切换时示例会主动结束编辑，重新点击签名框即可观察新配置。
+
+| 操作 | 观察点 |
+| --- | --- |
+| 点击「个性签名」 | 开启避让时，检查输入框是否仍在键盘上方 |
+| 关闭自动工具栏，再点昵称 | 对比键盘上方的 IQ 工具栏。系统联想栏由输入法控制 |
+| 关闭轻点空白收起 | 轻点页面空白处，键盘应保持；按 Return 收起 |
+| 关闭避让 | 对比签名框位置。若设备窗口足够高没有遮挡，可能无需移动 |
+
+`MKEditor` 直接从三个 UISwitch 读取配置。视图显示、运行时切换、页面离开分别对应应用、重新应用、清除三个时机。
+
 ## 集成
 
 ### Swift Package Manager
@@ -24,34 +50,7 @@ pod 'MKKeyboard', :git => 'https://github.com/Fushanshui-j/MKKeyboard.git', :bra
 
 执行 `pod install` 后打开工作区。两种方式任选其一。
 
-## 运行案例 · 编辑页底部输入框
-
-以下步骤使用 UIKit App。将 [MKExample.swift](Example/MKExample.swift) 加入应用 target，在 SceneDelegate 已创建 UIWindow、调用 makeKeyAndVisible() 之前设置根控制器。示例文件没有独立的 Xcode 工程，每次只加入当前组件的示例。
-
-```swift
-window?.rootViewController = UINavigationController(rootViewController: MKEditor())
-```
-
-示例文件演示配置生命周期。为了直观看到键盘避让，将下面的方法加到 `MKEditor` 类内。
-
-```swift
-override func viewDidLoad() {
-    super.viewDidLoad()
-    view.backgroundColor = .systemBackground
-    let field = UITextField()
-    field.placeholder = "点击输入备注"
-    field.borderStyle = .roundedRect
-    field.translatesAutoresizingMaskIntoConstraints = false
-    view.addSubview(field)
-    NSLayoutConstraint.activate([
-        field.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 20),
-        field.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -20),
-        field.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -16)
-    ])
-}
-```
-
-先点击底部输入框，观察输入框位置、键盘上方的工具栏，再点页面空白处。每次只修改一个属性并重新进入页面。
+## 键盘行为
 
 | 属性 | 设为 true 时的观察点 |
 | --- | --- |
@@ -90,33 +89,6 @@ func applyEditingMode(_ editing: Bool) {
 配置对象的默认值依次为 false、false、true。只创建配置不会改变键盘行为。若控制器通过协议返回配置，优先更新页面自己的属性再调用 `applyPageKeyboardConfiguration()`，保证下次进入仍能读到同样的值。
 
 **排查页面互相影响**。从有工具栏的编辑页进入没有输入框的详情，返回时先取消一次侧滑，然后完整返回。应只在编辑页看到工具栏。若两个页面都显示，请检查是否有另一处代码在页面离开后继续修改 IQ 的共享设置。
-
-## 示例源码与扩展点
-
-控制器实现三个开关并在显示和离开时分别调用应用和清除方法。也可在主线程直接调用 MKKeyboardConfiguration(isEnabled: true).apply()。设置影响 IQ 共享实例，多窗口应用需要自行协调。Mac Catalyst 下应用操作为空。
-
-[示例源码](Example/MKExample.swift)
-
-```swift
-import UIKit
-import MKKeyboard
-
-final class MKEditor: UIViewController, MKKeyboardProviding {
-    var isEnableIQKeyboard: Bool { true }
-    var isEnableIQAutoToolbar: Bool { true }
-    var keyboardShouldResignOnTouchOutside: Bool { true }
-
-    override func viewDidAppear(_ animated: Bool) {
-        super.viewDidAppear(animated)
-        applyPageKeyboardConfiguration()
-    }
-
-    override func viewWillDisappear(_ animated: Bool) {
-        super.viewWillDisappear(animated)
-        clearPageKeyboardConfiguration()
-    }
-}
-```
 
 ## 作者与许可
 
