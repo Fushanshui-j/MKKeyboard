@@ -59,6 +59,36 @@ override func viewDidLoad() {
 
 模拟器没有出现软键盘时可按 ⌘K 切换。离开页面时清除设置，在 `viewDidAppear` 重新应用，这样取消侧滑返回后也能恢复当前页配置。清除操作会将三个开关全部关闭，不会保存先前页面的设置。
 
+## 怎样选择接入方式
+
+| 当前页面 | 建议入口 |
+| --- | --- |
+| 普通 UIViewController | 遵守 `MKKeyboardProviding`，按下方示例转发生命周期 |
+| 已继承 MKBaseViewController | 只重写三个开关，基类负责应用和清理 |
+| MKHostingController 承载的 SwiftUI 页面 | 创建宿主或 push 时传入 MKPageConfiguration |
+| 自定义容器 | 由容器在可见页面改变时调用 `MKKeyboardConfiguration.apply()` |
+
+### 输入时动态调整
+
+下面演示编辑状态启用键盘避让和工具栏，浏览状态只允许点击空白处收起键盘。在页面完全可见时调用，离开时仍要清理。
+
+```swift
+import MKKeyboard
+
+@MainActor
+func applyEditingMode(_ editing: Bool) {
+    MKKeyboardConfiguration(
+        isEnabled: editing,
+        isAutoToolbarEnabled: editing,
+        shouldResignOnTouchOutside: true
+    ).apply()
+}
+```
+
+配置对象的默认值依次为 false、false、true。只创建配置不会改变键盘行为。若控制器通过协议返回配置，优先更新页面自己的属性再调用 `applyPageKeyboardConfiguration()`，保证下次进入仍能读到同样的值。
+
+**排查页面互相影响**。从有工具栏的编辑页进入没有输入框的详情，返回时先取消一次侧滑，然后完整返回。应只在编辑页看到工具栏。若两个页面都显示，请检查是否有另一处代码在页面离开后继续修改 IQ 的共享设置。
+
 ## 示例源码与扩展点
 
 控制器实现三个开关并在显示和离开时分别调用应用和清除方法。也可在主线程直接调用 MKKeyboardConfiguration(isEnabled: true).apply()。设置影响 IQ 共享实例，多窗口应用需要自行协调。Mac Catalyst 下应用操作为空。
